@@ -32,8 +32,8 @@ function HomeInner() {
         </div>
         <div className="meta-tile">
           <p className="text-base font-semibold uppercase tracking-[0.08em] text-neutral-800 mb-1">02 · Script writer</p>
-          <p className="font-semibold text-[17px] leading-snug">Choose Muse Spark 1.3 Standard or Contributor</p>
-          <p className="text-base text-neutral-800 mt-1 leading-relaxed">Compare input/output costs and data training rights.</p>
+          <p className="font-semibold text-[17px] leading-snug">Muse Ember 1.1 writes your script</p>
+          <p className="text-base text-neutral-800 mt-1 leading-relaxed">Meta&apos;s fast, low-cost writing model. Standard mode only — your content is never used to train Meta models.</p>
         </div>
         <div className="meta-tile">
           <p className="text-base font-semibold uppercase tracking-[0.08em] text-neutral-800 mb-1">03 · Choose Platform & Settings</p>

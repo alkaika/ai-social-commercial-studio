@@ -1,4 +1,4 @@
-import type { SparkModelId } from '@/config/pricing';
+import type { WriterModelId } from '@/config/pricing';
 import type { AdScript } from '@/lib/script-utils';
 
 // Captions adapter (KEPT per user decision 2026-10-27 — relabeled, not removed).

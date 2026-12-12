@@ -1,11 +1,20 @@
-// Single source of truth for Muse pricing + factual writer comparison.
-// User-supplied table — rendered verbatim, never paraphrased.
-export type SparkModelId = 'spark-standard' | 'spark-contributor';
+// Single source of truth for the writer model + its pricing.
+// Facts verbatim from https://dev.meta.ai/docs/muse-ember and
+// https://dev.meta.ai/docs/pricing-rate-limits (verified 2026-12-12).
+//
+// Muse Spark 1.3 (Standard + Contributor) REMOVED 2026-12-12 — Meta
+// deprecates both on 2026-12-16. Muse Ember 1.1 is the writer: it accepts
+// the same request body as Spark, costs less per token, and runs in
+// Standard mode only (no Contributor variant exists), so customer content
+// is never used to train Meta models.
+export type WriterModelId = 'ember';
 
-export const SPARK_MODELS: Record<
-  SparkModelId,
+export const DEFAULT_WRITER: WriterModelId = 'ember';
+
+export const WRITER_MODELS: Record<
+  WriterModelId,
   {
-    id: SparkModelId;
+    id: WriterModelId;
     label: string;
     endpointModel: string; // model id sent to the Meta gateway
     inputPerMTok: number;
@@ -13,33 +22,37 @@ export const SPARK_MODELS: Record<
     dataRights: string;
   }
 > = {
-  'spark-standard': {
-    id: 'spark-standard',
-    label: 'Muse Spark 1.3 (Standard)',
-    endpointModel: 'muse-spark-1.3',
-    inputPerMTok: 1.25,
-    outputPerMTok: 4.25,
-    dataRights: 'No data use for model training',
-  },
-  'spark-contributor': {
-    id: 'spark-contributor',
-    label: 'Muse Spark 1.3 Contributor',
-    endpointModel: 'muse-spark-1.3-contributor',
-    inputPerMTok: 0.1,
-    outputPerMTok: 0.2,
-    dataRights: 'Meta may use prompts & completions',
+  ember: {
+    id: 'ember',
+    label: 'Muse Ember 1.1',
+    endpointModel: 'muse-ember-1.1',
+    inputPerMTok: 0.07,
+    outputPerMTok: 0.35,
+    dataRights: 'Standard mode only — your content is not used to train Meta models',
   },
 };
 
-export const MODEL_ROWS: { feature: string; standard: string; contributor: string }[] = [
-  { feature: 'Input Token Cost', standard: '$1.25 / million tokens', contributor: '$0.10 / million tokens' },
-  { feature: 'Output Token Cost', standard: '$4.25 / million tokens', contributor: '$0.20 / million tokens' },
-  { feature: 'Data Training Rights', standard: 'No data use for model training', contributor: 'Meta may use prompts & completions' },
+/** Factual writer table for the Writer step — official numbers, rendered verbatim. */
+export const WRITER_FACT_ROWS: { feature: string; value: string }[] = [
+  { feature: 'Input Token Cost', value: '$0.07 / million tokens' },
+  { feature: 'Output Token Cost', value: '$0.35 / million tokens' },
+  { feature: 'Data Training Rights', value: 'Standard mode only — your content is not used to train Meta models' },
 ];
 
-/** Rough per-script cost estimate. ~2.1k input + ~1.2k output tokens per 20s script. */
-export function estimateScriptCost(model: SparkModelId, durationSec: number) {
-  const m = SPARK_MODELS[model];
+/** Coerce any value to a valid writer id. Old saved projects and stale tabs
+ *  may still carry the retired 'spark-standard' / 'spark-contributor' ids —
+ *  those fall back to the default instead of breaking the request. */
+export function normalizeWriterModel(id: unknown): WriterModelId {
+  return typeof id === 'string' && Object.prototype.hasOwnProperty.call(WRITER_MODELS, id)
+    ? (id as WriterModelId)
+    : DEFAULT_WRITER;
+}
+
+/** Rough per-script token cost estimate. ~2.1k input + ~1.2k output tokens
+ *  per 20s script. The model's private reasoning tokens (billed as output)
+ *  are NOT included — see the Writer step copy. */
+export function estimateScriptCost(model: WriterModelId, durationSec: number) {
+  const m = WRITER_MODELS[model];
   const scale = durationSec / 20;
   const inTok = 2133 * scale;
   const outTok = 1200 * scale;

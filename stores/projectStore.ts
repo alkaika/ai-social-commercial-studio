@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { AdScript, BrandKit } from '@/lib/script-utils';
-import type { SparkModelId } from '@/config/pricing';
+import { DEFAULT_WRITER, normalizeWriterModel, type WriterModelId } from '@/config/pricing';
 import { normalizeDurationSec, type PlatformId } from '@/config/platforms';
 import { usePrefs } from '@/stores/preferences';
 
@@ -23,7 +23,7 @@ interface ProjectState {
   durationSec: number;
   platform: PlatformId;
   tone: string;
-  sparkModel: SparkModelId;
+  sparkModel: WriterModelId; // historical field name — holds the writer model id
   brand: BrandKit;
   urls: string[];
   snippets: { id: string; kind: string; text: string; pinned: boolean }[];
@@ -62,7 +62,7 @@ interface ProjectState {
   openProject: (p: {
     projectId?: string; id?: string; name?: string; projectName?: string;
     durationSec: number; platform: PlatformId; tone: string;
-    sparkModel: SparkModelId; brand: BrandKit; urls: string[];
+    sparkModel: WriterModelId; brand: BrandKit; urls: string[];
     snippets: { id: string; kind: string; text: string; pinned: boolean }[];
     assets: { id: string; name: string; url: string; tag: string }[];
     script: AdScript | null; masterScript: string; masterApproved: boolean;
@@ -85,7 +85,7 @@ export const useProject = create<ProjectState>((set) => ({
   durationSec: 20,
   platform: 'tiktok',
   tone: 'friendly',
-  sparkModel: 'spark-contributor',
+  sparkModel: DEFAULT_WRITER,
   brand: defaultBrand,
   urls: [],
   snippets: [],
@@ -112,7 +112,7 @@ export const useProject = create<ProjectState>((set) => ({
     durationSec: 20,
     platform: 'tiktok',
     tone: 'friendly',
-    sparkModel: usePrefs.getState().lastWriter || 'spark-contributor',
+    sparkModel: usePrefs.getState().lastWriter || DEFAULT_WRITER,
     brand: { ...defaultBrand },
     urls: [],
     snippets: [],
@@ -135,7 +135,9 @@ export const useProject = create<ProjectState>((set) => ({
     durationSec: normalizeDurationSec((p as any).durationSec),
     platform: p.platform,
     tone: p.tone,
-    sparkModel: p.sparkModel,
+    // Saved projects from before 2026-12-12 carry retired spark-* ids —
+    // normalizeWriterModel maps them to the current default writer.
+    sparkModel: normalizeWriterModel(p.sparkModel),
     brand: p.brand,
     urls: p.urls || [],
     snippets: p.snippets || [],

@@ -37,8 +37,8 @@ Meta doesn't have a text-to-video or text-to-speech generation AI model to use d
 **01 · Key — Connect your key**
 Checked once, optionally saved with biometrics. Encrypted on your device.
 
-**02 · Script writer — Choose Muse Spark 1.3 Standard or Contributor**
-Compare input/output costs and data training rights in the exact 3-row table before you spend anything.
+**02 · Script writer — Muse Ember 1.1 writes your script**
+See the model's token costs and data-training policy (Standard mode only — your content is never used to train Meta models) before you spend anything.
 
 **03 · Choose Platform & Settings — Instagram, Facebook, TikTok, X, YouTube Shorts, YouTube Video**
 Select 10s, 20s, 30s, or 60s timeframe and vibe (Fun / Professional / Bold / Friendly / Premium). That sets your part count: 10s = 1 part, 20s = 2 parts, 30s = 3 parts, 60s = 6 parts. Every part is ~10 seconds / ~35 words.
@@ -72,7 +72,7 @@ Default gateway is the Meta Model API (`https://api.meta.ai/v1`). No ffmpeg inst
 
 ## BYOK (bring your own key)
 
-- One Meta key powers Spark Standard/Contributor (script), voice-captions, image, and SAM. Key is sent per-request in `x-meta-key`, validated against the SSRF guard on the gateway base URL, and never logged or stored server-side.
+- One Meta key powers Muse Ember 1.1 (script writer — Muse Spark 1.3 was removed ahead of its 2026-12-16 deprecation), voice-captions, image, and SAM. Key is sent per-request in `x-meta-key`, validated against the SSRF guard on the gateway base URL, and never logged or stored server-side.
 - The temporary judging mode (host-supplied `META_API_KEY`) was removed after the judging period — the app is pure BYOK and no server-side key exists anywhere in the codebase.
 
 ## Notes

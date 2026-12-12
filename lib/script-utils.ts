@@ -1,4 +1,4 @@
-import type { SparkModelId } from '@/config/pricing';
+import type { WriterModelId } from '@/config/pricing';
 
 export interface BrandKit {
   brandName: string;
@@ -82,7 +82,7 @@ export function masterFit(masterScript: string, durationSec: number) {
 export interface AdScript {
   scenes: ScriptScene[];
   totalSec: number;
-  sparkModel: SparkModelId;
+  sparkModel: WriterModelId; // historical field name — holds the writer model id
 }
 
 export const WORDS_PER_SEC = 3.5; // ~210 wpm at 1.0x cadence — 35 words per 10s, 210 per 60s

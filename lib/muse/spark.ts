@@ -1,15 +1,15 @@
 import { callMuse } from './client';
 import { PublicError } from '@/lib/errors';
-import { endpointModelForSpark, reasoningEffortForSpark } from './models.config';
+import { endpointModelForWriter, reasoningEffortForWriter } from './models.config';
 import { normalizeDurationSec } from '@/config/platforms';
-import type { SparkModelId } from '@/config/pricing';
+import { normalizeWriterModel, type WriterModelId } from '@/config/pricing';
 import type { AdScript, BrandKit } from '@/lib/script-utils';
 import { countWords, endsWithSentence, fitPartToWordTarget, partCountFor, WORDS_PER_SEC, WORDS_PER_PART, MIN_WORDS_PER_PART, MAX_WORDS_PER_PART, withinPartWordBand } from '@/lib/script-utils';
 
 export interface MasterScriptInput {
   brand: BrandKit;
   tone: string;
-  sparkModel: SparkModelId;
+  sparkModel: WriterModelId; // historical field name — holds the writer model id
   extraContext?: string;
   durationSec?: number;
   platform?: string;
@@ -55,7 +55,7 @@ Return STRICT JSON: {"masterScript": "part 1 text\\n\\npart 2 text\\n\\n…"} wi
 }
 
 // Machine-enforce the part discipline (2026-11-04): every 10s part inside the
-// 33–37 word band (aim 35) and sentence-final. Spark self-counts at xhigh;
+// 33–37 word band (aim 35) and sentence-final. The writer (Muse Ember 1.1) self-counts at xhigh;
 // validation + ONE diagnostic retry (exact per-part miss list) fix near-misses;
 // a deterministic per-part fit (fitPartToWordTarget) is the final backstop so
 // Story always starts with clean, equal, sentence-complete parts.
@@ -66,7 +66,7 @@ export async function generateMasterScript(opts: { key: string; baseUrl: string 
   const call = async (content: string, temperature: number): Promise<string> => {
     const data: any = await callMuse({
       key: opts.key, baseUrl: opts.baseUrl, path: '/v1/chat/completions',
-      body: { model: endpointModelForSpark(opts.sparkModel), messages: [{ role: 'user', content }], temperature, reasoning_effort: reasoningEffortForSpark(opts.sparkModel) },
+      body: { model: endpointModelForWriter(opts.sparkModel), messages: [{ role: 'user', content }], temperature, reasoning_effort: reasoningEffortForWriter(opts.sparkModel) },
     });
     return data?.choices?.[0]?.message?.content ?? '';
   };
@@ -146,7 +146,7 @@ export interface ScriptInput {
   durationSec: number;
   tone: string;
   platform: string;
-  sparkModel: SparkModelId;
+  sparkModel: WriterModelId; // historical field name — holds the writer model id
   extraContext?: string;
   masterScript?: string; // approved final script — organize this, don't reinvent
 }
@@ -178,7 +178,7 @@ export async function generateScript(opts: { key: string; baseUrl: string } & Sc
   if (!opts.key) throw new PublicError('Missing API key. Add your Meta key first — it is sent with this request only.');
   const data: any = await callMuse({
     key: opts.key, baseUrl: opts.baseUrl, path: '/v1/chat/completions',
-    body: { model: endpointModelForSpark(opts.sparkModel), messages: [{ role: 'user', content: buildScriptPrompt(opts) }], temperature: 0.8, reasoning_effort: reasoningEffortForSpark(opts.sparkModel) },
+    body: { model: endpointModelForWriter(opts.sparkModel), messages: [{ role: 'user', content: buildScriptPrompt(opts) }], temperature: 0.8, reasoning_effort: reasoningEffortForWriter(opts.sparkModel) },
   });
   const text: string = data?.choices?.[0]?.message?.content ?? '';
   try {
@@ -191,7 +191,7 @@ export async function generateScript(opts: { key: string; baseUrl: string } & Sc
       storyBeat: s.storyBeat || '', cadence: 1,
     }));
     if (!scenes.length) throw new PublicError('Script organize came back empty — try again.');
-    return { scenes, totalSec: dSec, sparkModel: opts.sparkModel };
+    return { scenes, totalSec: dSec, sparkModel: normalizeWriterModel(opts.sparkModel) };
   } catch (e: any) {
     if (e?.message?.includes('came back empty')) throw e;
     throw new PublicError('Script organize failed — try again.');

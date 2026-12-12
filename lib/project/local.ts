@@ -8,7 +8,7 @@
 import type { AdScript, BrandKit } from '@/lib/script-utils';
 import type { PlatformId } from '@/config/platforms';
 import { normalizeDurationSec } from '@/config/platforms';
-import type { SparkModelId } from '@/config/pricing';
+import type { WriterModelId } from '@/config/pricing';
 import type { Step, StoryMode } from '@/stores/projectStore';
 
 export interface PersistedProject {
@@ -16,7 +16,7 @@ export interface PersistedProject {
   durationSec: number;
   platform: PlatformId;
   tone: string;
-  sparkModel: SparkModelId;
+  sparkModel: WriterModelId; // historical field name in saved projects — holds the writer model id
   brand: BrandKit;
   urls: string[];
   snippets: { id: string; kind: string; text: string; pinned: boolean }[];

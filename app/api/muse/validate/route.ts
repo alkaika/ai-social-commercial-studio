@@ -3,19 +3,21 @@ import { byokHeaders, callMuse, callMuseGet, normalizeBase, MuseGatewayError } f
 import { GATEWAY_MODELS } from '@/lib/muse/models.config';
 import { routeError } from '@/lib/errors';
 
-// Verified against https://dev.meta.ai/docs (2026-10-27):
-// - Spark (both IDs) + Image generation WORK at OpenAI-style paths (user live test: 3/6 ✅).
+// Verified against https://dev.meta.ai/docs (2026-12-12):
+// - Writer: muse-ember-1.1 via POST /v1/chat/completions (reasoning_effort
+//   supported). Muse Spark 1.3 + its Contributor variant were REMOVED from
+//   this app 2026-12-12 — Meta deprecates them on 2026-12-16.
+// - Image generation WORKS at OpenAI-style paths (muse-image-1.0).
 // - SAM 3.1: model ID is `sam-3-1` (hyphens). Segmentation via POST /v1/responses.
 // - Voice Transcribe: model muse-voice-transcribe-1.0, SPEECH-TO-TEXT ONLY at
 //   POST /v1/asr/transcribe (multipart). There is NO TTS endpoint, so we never
 //   probe /v1/audio/speech again (404).
 // - Text/reasoning (script, organize, Director's Notes planning) always uses
-//   the user's CHOSEN Spark writer (Wonder retired — all 5 checks are real
-//   capabilities now: spark x2 inference + image + voice catalog + SAM).
-// Strategy: GET /v1/models + GET /v1/models/{id} for existence (cheap, no
-// generation cost), plus a 1-token chat ping for the two Spark writers to
-// prove inference actually works. 401/403 = 'auth' (endpoint exists, key
-// rejected); 404 = 'fail'.
+//   Muse Ember 1.1 (all 4 checks are real capabilities: ember inference +
+//   image + voice catalog + SAM).
+// Strategy: GET /v1/models/{id} for existence (cheap, no generation cost),
+// plus a 1-token chat ping for the writer to prove inference actually works.
+// 401/403 = 'auth' (endpoint exists, key rejected); 404 = 'fail'.
 
 export async function POST(req: NextRequest) {
   try {
@@ -121,8 +123,7 @@ export async function POST(req: NextRequest) {
     };
 
     await Promise.all([
-      pingChat('spark-standard', GATEWAY_MODELS.sparkStandard),
-      pingChat('spark-contributor', GATEWAY_MODELS.sparkContributor),
+      pingChat('ember', GATEWAY_MODELS.ember),
       pingImage(),
       catalog('voice-captions', GATEWAY_MODELS.voice, 'Speech-to-text only (captions/QC) at POST /v1/asr/transcribe — no voice-over synthesis endpoint exists.'),
       catalogSam(),
