@@ -1,8 +1,8 @@
-// Stateless BYOK client with optional server-key fallback for judging.
-// - Normal (BYOK): key arrives per-request in x-meta-key, forwarded to Meta, never stored/logged.
-// - Judging: if header is __SERVER__ and META_API_KEY is set
-//   on the server, use that server key. No secret ever goes to the client.
-//   After judging, delete META_API_KEY (+ NEXT_PUBLIC_JUDGING_MODE) to return to pure BYOK.
+// Stateless BYOK (bring-your-own-key) client — no server-side key exists.
+// The key arrives per-request in the x-meta-key header, is validated (SSRF
+// guard on the base URL), forwarded to the Meta gateway, and is never
+// stored or logged. Judging mode (host-supplied META_API_KEY) was removed
+// after the judging period.
 import { MuseGatewayError, PublicError } from '@/lib/errors';
 import { assertPublicHost } from '@/lib/ssrf-guard';
 
@@ -66,16 +66,10 @@ export async function callMuseGet<T = any>(opts: { key: string; baseUrl: string;
   }
 }
 
-export const SERVER_KEY_PLACEHOLDER = '__SERVER__';
-
-function serverKey(): string {
-  // Server-only env. Never prefixed with NEXT_PUBLIC_ so it never leaks to the client bundle.
-  return process.env.META_API_KEY || (process.env as any).META_SERVER_KEY || '';
-}
-
-export function isJudgingServerMode(): boolean {
-  return !!serverKey() || process.env.JUDGING_MODE === '1';
-}
+// Retired judging placeholder. No server key exists anymore, but a stale
+// browser tab from the judging period may still send it — give a clear
+// message instead of a confusing gateway auth error.
+const RETIRED_JUDGING_PLACEHOLDER = '__SERVER__';
 
 // Server-side validation for the user-supplied gateway base URL (closes the
 // forward-proxy hole where anyone could make this server POST anywhere with
@@ -92,39 +86,19 @@ async function assertGatewayUrl(raw: string): Promise<string> {
   return u.toString();
 }
 
-export async function byokHeaders(req: Request): Promise<{ key: string; baseUrl: string; source: 'byok' | 'server' }> {
+export async function byokHeaders(req: Request): Promise<{ key: string; baseUrl: string }> {
   const headerKey = (req.headers.get('x-meta-key') ?? '').trim();
   const headerBase = (req.headers.get('x-meta-base-url') ?? '').trim();
-  const fallbackBase = process.env.META_GATEWAY_URL || 'https://api.meta.ai/v1';
+  const baseUrl = headerBase || process.env.META_GATEWAY_URL || 'https://api.meta.ai/v1';
 
-  let key: string;
-  let baseUrl: string;
-  let source: 'byok' | 'server';
-
-  // 1) Real BYOK key from the user — always preferred (works before, during, and after judging).
-  if (headerKey && headerKey !== SERVER_KEY_PLACEHOLDER) {
-    key = headerKey;
-    baseUrl = headerBase || fallbackBase;
-    source = 'byok';
-  } else {
-    // 2) Judging fallback — host's own key from server env. Judges send no key.
-    const srv = serverKey();
-    if (srv) {
-      key = srv;
-      baseUrl = fallbackBase;
-      source = 'server';
-    } else if (headerKey === SERVER_KEY_PLACEHOLDER) {
-      // 3) No server key configured.
-      // - Explicit judging placeholder without a server key = misconfigured
-      //   deploy. Throw so routes return a clear 400 instead of silent output.
-      throw new PublicError('Judging mode is on but META_API_KEY is missing on the server. Add it to host env (see JUDGING.md) or turn off NEXT_PUBLIC_JUDGING_MODE to return to BYOK.');
-    } else {
-      // - Truly missing key also throws (KeySetup shows the message).
-      throw new PublicError('Missing API key. Add your Meta key first — it is sent with this request only.');
-    }
+  if (!headerKey) {
+    throw new PublicError('Missing API key. Add your Meta key first — it is sent with this request only.');
+  }
+  if (headerKey === RETIRED_JUDGING_PLACEHOLDER) {
+    throw new PublicError('Judging mode has ended — add your own Meta key on the Key step to continue.');
   }
 
-  // Validated AFTER resolution: BYOK users pick their own gateway host, so the
-  // base URL must pass the SSRF guard before the server fetches anything.
-  return { key, baseUrl: await assertGatewayUrl(baseUrl), source };
+  // Validated before any fetch: BYOK users pick their own gateway host, so
+  // the base URL must pass the SSRF guard first.
+  return { key: headerKey, baseUrl: await assertGatewayUrl(baseUrl) };
 }

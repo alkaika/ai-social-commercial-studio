@@ -10,7 +10,7 @@ Free studio — you bring one Meta API key and pay the provider directly, only f
   <img src="https://i.ytimg.com/vi/o-5O0iiDdrs/maxresdefault.jpg" alt="Watch the demo — Generate Social Media Videos in 10 Minutes | Demo Video for the Meta Global AI Developer Hackathon" />
 </a>
 
-> ⏱️ Walkthrough: judging mode vs. BYOK key, Standard vs. Contributor, platform + vibe, website → script → Meta.ai prompts → stitch.
+> ⏱️ Walkthrough: judging mode (since removed — the app is pure BYOK now) vs. BYOK key, Standard vs. Contributor, platform + vibe, website → script → Meta.ai prompts → stitch.
 > 🎥 <a href="https://www.youtube.com/watch?v=o-5O0iiDdrs" target="_blank" rel="noopener noreferrer">Watch on YouTube</a> — opens in a new tab (or Ctrl/Cmd + click the preview above).
 
 ## Why this app works in tandem with Meta.ai
@@ -70,10 +70,10 @@ npm run build  # production build, 13 routes
 
 Default gateway is the Meta Model API (`https://api.meta.ai/v1`). No ffmpeg install, no database. Projects persist via explicit Save/Open only (localStorage text + IndexedDB footage) — refresh starts fresh by design.
 
-## BYOK + judging builds
+## BYOK (bring your own key)
 
-- BYOK (default): one Meta key powers Spark Standard/Contributor (script), voice-captions, image, and SAM. Key is sent per-request in `x-meta-key`, never logged or stored server-side.
-- Judging (temporary during judging period, env-only): host sets server-only `META_API_KEY` + `NEXT_PUBLIC_JUDGING_MODE=1` — landing reads "Judging build — every AI step is live, no key needed", studio boots at Writer, all calls use the host key. Judging mode along with both env vars will be removed at the end of the Judging period. The app will go back to pure BYOK. See `JUDGING.md`.
+- One Meta key powers Spark Standard/Contributor (script), voice-captions, image, and SAM. Key is sent per-request in `x-meta-key`, validated against the SSRF guard on the gateway base URL, and never logged or stored server-side.
+- The temporary judging mode (host-supplied `META_API_KEY`) was removed after the judging period — the app is pure BYOK and no server-side key exists anywhere in the codebase.
 
 ## Notes
 

@@ -3,7 +3,6 @@ import type { AdScript, BrandKit } from '@/lib/script-utils';
 import type { SparkModelId } from '@/config/pricing';
 import { normalizeDurationSec, type PlatformId } from '@/config/platforms';
 import { usePrefs } from '@/stores/preferences';
-import { JUDGING_BUILD } from '@/lib/judging';
 
 export type Step = 'key' | 'writer' | 'sources' | 'brand' | 'configure' | 'script' | 'review' | 'export';
 
@@ -79,10 +78,8 @@ const defaultBrand: BrandKit = {
 };
 
 export const useProject = create<ProjectState>((set) => ({
-  // Boot/new step follows the BUILD flag (SSR-safe: judging builds boot at
-  // Writer, BYOK builds at Key). The studio page corrects to the runtime view
-  // (?build=byok preview) client-side once the toggle resolves.
-  step: JUDGING_BUILD ? 'writer' : 'key',
+  // Pure BYOK: every project (boot + new) starts at the Key step.
+  step: 'key',
   projectId: freshId(),
   projectName: '',
   durationSec: 20,
@@ -109,8 +106,7 @@ export const useProject = create<ProjectState>((set) => ({
       : p
   ),
   newFreshProject: () => set({
-    // New projects also skip Key in judging builds (fresh start lands on Writer).
-    step: JUDGING_BUILD ? 'writer' : 'key',
+    step: 'key',
     projectId: freshId(),
     projectName: '',
     durationSec: 20,

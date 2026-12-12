@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useProject } from '@/stores/projectStore';
 import { useKeyStore } from '@/stores/keyStore';
-import { JUDGING_BUILD, SERVER_KEY_PLACEHOLDER, isByokPreview } from '@/lib/judging';
 import { masterFit } from '@/lib/script-utils';
 import ShotImg from '@/components/simple/ShotImg';
 import { downloadWebsiteShot, screenshotCandidates, type WebsiteShot } from '@/lib/screenshots';
@@ -116,14 +115,9 @@ export default function SourceHub({ onDone, onBack }: { onDone: () => void; onBa
     set({ assets: next });
   };
 
-  const hdr = () => {
-    // Judging view: key store holds '__SERVER__' — API routes swap it for
-    // the host's server key (META_API_KEY). Never send a real key from client.
-    // BYOK (normal + preview): real BYOK key required.
-    const judgingView = JUDGING_BUILD && !isByokPreview();
-    const k = key || (judgingView ? SERVER_KEY_PLACEHOLDER : '');
-    return { 'Content-Type': 'application/json', 'x-meta-key': k, 'x-meta-base-url': baseUrl || '' };
-  };
+  // Pure BYOK: the user's own key from the key store (memory-only) is sent
+  // per-request. No server-side key exists anywhere.
+  const hdr = () => ({ 'Content-Type': 'application/json', 'x-meta-key': key, 'x-meta-base-url': baseUrl || '' });
   // Legacy: pre-2026-10-31 projects may carry snippets (paste-card). No UI to add
   // new ones - the Final script box is the single place to write/paste.
 

@@ -74,3 +74,4 @@
 - Plan→Act 2026-10-26: plan-only → scaffolded. Added layers: BYOK vault → sources → easy UI → revise loop → factual writer table → built.
 - 2026-10-27: motion locked to metai-upload → wonder → kenburns (`6facfa3`). No Seedance (deferred). No meta.ai automation (ToS). `clinerules/` kept in repo; `activeContext.md` + this file marked as living notes.
 - 2026-10-30: "automatic clips" resolved ToS-safely — Playwright bot rejected; File System Access watcher automates everything AFTER the user's manual generate+download at meta.ai (reads only the user's own Downloads folder).
+- 2026-12-12: Security hardening + judging teardown (user request) — SSRF guard on the BYOK gateway base URL + generic API errors (`lib/errors.ts`, `lib/ssrf-guard.ts`), next 14.2.35 -> 15.5.29 (npm audit 0 vulnerabilities), `suppressHydrationWarning` on body (Grammarly false positive), and judging mode REMOVED: app is pure BYOK, no server-side key exists anywhere in the codebase.

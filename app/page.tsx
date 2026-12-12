@@ -1,46 +1,9 @@
 ﻿'use client';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
-import { JUDGING_BUILD, getStoredBuildView, setStoredBuildView, type BuildView } from '@/lib/judging';
+import { useState } from 'react';
 
 function HomeInner() {
-  const params = useSearchParams();
-  const [view, setView] = useState<BuildView>(JUDGING_BUILD ? 'judging' : 'byok');
   const [infoTab, setInfoTab] = useState<'how' | 'workflow'>('workflow');
-
-  // Landing runtime toggle (judging builds only):
-  // - default = judging view ("Start judging run →" + "Switch to BYOK build")
-  // - ?build=byok deep-links the BYOK preview; otherwise restore last toggle
-  // - "Switch to BYOK build" → BYOK view ("Start run →" + "Switch to Judging build")
-  // - "Switch to Judging build" → back to judging view
-  // Pure BYOK builds (flag off) always render BYOK, no toggle.
-  // No secrets involved — this only swaps landing/studio copy + flow.
-  useEffect(() => {
-    if (!JUDGING_BUILD) return;
-    const q = params.get('build');
-    if (q === 'byok' || q === 'judging') {
-      setView(q);
-      setStoredBuildView(q);
-      return;
-    }
-    const stored = getStoredBuildView();
-    if (stored) setView(stored);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const switchView = (v: BuildView) => {
-    setView(v);
-    setStoredBuildView(v);
-    try {
-      const url = new URL(window.location.href);
-      if (v === 'byok') url.searchParams.set('build', 'byok');
-      else url.searchParams.delete('build');
-      window.history.replaceState(null, '', url.toString());
-    } catch { /* ignore */ }
-  };
-
-  const JUDGING = JUDGING_BUILD && view === 'judging';
 
   return (
     <div className="meta-shell">
@@ -48,21 +11,12 @@ function HomeInner() {
       <div className="text-center space-y-4">
         <p className="text-[16px] font-bold uppercase tracking-[0.08em] text-muted">SOCIAL MEDIA COMMERCIAL STUDIO</p>
         <h1 className="meta-greeting">Make a commercial <span>in under 10 minutes</span></h1>
-        {JUDGING ? (
-          <p className="meta-sub max-w-xl mx-auto">Judging build — every AI step is live, no key needed.</p>
-        ) : (
-          <p className="meta-sub max-w-xl mx-auto">No editing experience needed. No monthly subscription. Bring your own key — you pay the provider directly, only for what you generate.</p>
-        )}
+        <p className="meta-sub max-w-xl mx-auto">No editing experience needed. No monthly subscription. Bring your own key — you pay the provider directly, only for what you generate.</p>
         <div className="meta-composer p-3 sm:p-4">
           <div className="flex flex-col sm:flex-row gap-2 justify-center items-stretch">
-            <Link href={JUDGING ? '/studio' : '/studio?build=byok'} className="btn-primary flex-1 sm:flex-none sm:min-w-[220px]">{JUDGING ? 'Start judging run' : JUDGING_BUILD ? 'Start run' : 'Start my commercial'}</Link>
-            {JUDGING ? (
-              <button className="btn-secondary flex-1 sm:flex-none" onClick={() => switchView('byok')}>Switch to BYOK build</button>
-            ) : (
-              JUDGING_BUILD && <button className="btn-secondary flex-1 sm:flex-none" onClick={() => switchView('judging')}>Switch to Judging build</button>
-            )}
+            <Link href="/studio" className="btn-primary flex-1 sm:flex-none sm:min-w-[220px]">Start my commercial</Link>
           </div>
-          <p className="text-center text-base text-neutral-800 mt-3">{JUDGING ? 'Judging mode is powered by the host key. No API key needed.' : JUDGING_BUILD ? 'Add your API key on the next page' : 'Free studio · your key stays in this tab · export for every platform'}</p>
+          <p className="text-center text-base text-neutral-800 mt-3">Free studio · your key stays in this tab · export for every platform</p>
         </div>
       </div>
       <div className="flex gap-2 justify-center">
@@ -113,21 +67,15 @@ function HomeInner() {
         </div>
       </div>
       )}
-      {!JUDGING && (
-        <div className="card">
-          <h2 className="font-semibold text-[18px] tracking-tight">Why do you need an API key?</h2>
-          <p className="text-neutral-800 text-base mt-2 leading-relaxed">Your key grants access to Meta's AI model to power the app's core features. It is encrypted on your device, sent only with your own requests over HTTPS, and never stored on our server.</p>
-        </div>
-      )}
+      <div className="card">
+        <h2 className="font-semibold text-[18px] tracking-tight">Why do you need an API key?</h2>
+        <p className="text-neutral-800 text-base mt-2 leading-relaxed">Your key grants access to Meta's AI model to power the app's core features. It is encrypted on your device, sent only with your own requests over HTTPS, and never stored on our server.</p>
+      </div>
       </main>
     </div>
   );
 }
 
 export default function Home() {
-  return (
-    <Suspense fallback={<main className="p-8 text-center">Loading…</main>}>
-      <HomeInner />
-    </Suspense>
-  );
+  return <HomeInner />;
 }
